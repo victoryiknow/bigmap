@@ -264,16 +264,16 @@ function initMap(){
     map.addLayer({id:"lbl",type:"symbol",source:"pts",minzoom:13.4,filter:["!",["has","point_count"]],layout:{"text-field":["get","n"],"text-font":["Open Sans Semibold"],"text-size":["case",["==",["get","v"],1],12.5,11.5],"text-anchor":"left","text-offset":[0.85,0],"text-optional":true,"text-max-width":9,"symbol-sort-key":["-",1,["get","v"]]},
       paint:{"text-color":DARK?"#eceae6":"#1d1c1a","text-halo-color":DARK?"rgba(29,29,28,.92)":"rgba(255,255,255,.95)","text-halo-width":1.6}});
     map.addSource("sel",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    ["stn","stn-lbl"].forEach(id=>{if(map.getLayer(id))map.moveLayer(id)});
     map.addLayer({id:"sel-ring",type:"circle",source:"sel",paint:{"circle-radius":15,"circle-color":DARK?"rgba(255,122,77,.22)":"rgba(240,90,40,.18)","circle-stroke-color":DARK?"#ff7a4d":"#f05a28","circle-stroke-width":2.5}});
     map.addLayer({id:"sel-lbl",type:"symbol",source:"sel",layout:{"text-field":["get","n"],"text-font":["Open Sans Semibold"],"text-size":13.5,"text-anchor":"top","text-offset":[0,1.5],"text-allow-overlap":true,"text-max-width":10},paint:{"text-color":DARK?"#ffffff":"#1d1c1a","text-halo-color":DARK?"rgba(29,29,28,.95)":"rgba(255,255,255,.98)","text-halo-width":2}});
     mapReady=true;drawPts();drawSel();drawRoutes();renderView();
   });
   map.on("moveend",()=>{if(VIEW==="list"&&!query&&!COURSEMODE)renderListSoon();updCross();const c=map.getCenter();LS.set("bm3-view",{lo:+c.lng.toFixed(5),la:+c.lat.toFixed(5),z:+map.getZoom().toFixed(2)})});
   let lastTap=null;
-  map.on("click",e=>{const now=Date.now();if(lastTap&&now-lastTap.t<350&&Math.hypot(e.point.x-lastTap.x,e.point.y-lastTap.y)<40){lastTap=null;map.easeTo({zoom:Math.min(map.getZoom()+1.4,19),around:e.lngLat,duration:300});return}
-    lastTap={t:now,x:e.point.x,y:e.point.y};const pad=12;const f=map.queryRenderedFeatures([[e.point.x-pad,e.point.y-pad],[e.point.x+pad,e.point.y+pad]],{layers:["clu","stars","pts"]});
+  map.on("click",e=>{const now=Date.now();lastTap={t:now,x:e.point.x,y:e.point.y};const pad=12;const f=map.queryRenderedFeatures([[e.point.x-pad,e.point.y-pad],[e.point.x+pad,e.point.y+pad]],{layers:["clu","stars","pts"]});
     if(f.length){let best=f[0],bd=1e9;f.forEach(x=>{const pt=map.project(x.geometry.coordinates);const d=Math.hypot(pt.x-e.point.x,pt.y-e.point.y)-(x.layer.id==="stars"?4:0);if(d<bd){bd=d;best=x}});
-      if(best.layer.id==="clu"){lastTap=null;Promise.resolve(map.getSource("pts").getClusterLeaves(best.properties.cluster_id,1000,0)).then(L=>{const b=new maplibregl.LngLatBounds();L.forEach(f=>b.extend(f.geometry.coordinates));map.fitBounds(b,{padding:padFor(visRect(),40),maxZoom:16,duration:500})}).catch(()=>{});return}
+      if(best.layer.id==="clu"){lastTap=null;Promise.resolve(map.getSource("pts").getClusterLeaves(best.properties.cluster_id,1000,0)).then(L=>{const b=new maplibregl.LngLatBounds();L.forEach(f=>b.extend(f.geometry.coordinates));map.fitBounds(b,{padding:padFor(visRect(),40),maxZoom:14.5,duration:500})}).catch(()=>{});return}
       openDetail(P[best.properties.i],map.getZoom()<13);return}
     if(VIEW==="detail")backToList()});
   ["pts","stars","clu"].forEach(l=>{map.on("mouseenter",l,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",l,()=>map.getCanvas().style.cursor="")});
@@ -286,8 +286,8 @@ let rlT;function renderListSoon(){clearTimeout(rlT);rlT=setTimeout(()=>{limit=40
 function fc(){return{type:"FeatureCollection",features:P.filter(match).map(p=>({type:"Feature",geometry:{type:"Point",coordinates:[p.lo,p.la]},properties:{i:p.i,v:p.v,n:p.n.replace(/ \(.*\)/,""),col:colOf(p),w:Math.min(3,srcCount(p))}}))}}
 function drawPts(){if(mapReady)map.getSource("pts").setData(fc())}
 function drawSel(){if(!mapReady)return;const p=sel!=null?P[sel]:null;const si=p?p.i:-1;map.setFilter("lbl",["all",["!",["has","point_count"]],["==",["get","v"],0],["!=",["get","i"],si]]);map.setFilter("lbl-v",["all",["!",["has","point_count"]],["==",["get","v"],1],["!=",["get","i"],si]]);map.getSource("sel").setData({type:"FeatureCollection",features:p?[{type:"Feature",geometry:{type:"Point",coordinates:[p.lo,p.la]},properties:{n:p.n.replace(/ \(.*\)/,"")}}]:[]})}
-function flyTo(p,z,st){if(!map)return;const R=visRect(st),W=innerWidth,H=innerHeight;map.easeTo({center:[p.lo,p.la],zoom:z==null?Math.max(map.getZoom(),15.5):z,offset:[(R.l+R.r)/2-W/2,(R.t+R.b)/2-H/2],duration:550})}
-function fitTo(ps,maxZ){if(!map||!ps.length)return;if(ps.length===1){flyTo(ps[0],Math.max(map.getZoom(),maxZ||15));return}
+function flyTo(p,z,st){if(!map)return;const R=visRect(st),W=innerWidth,H=innerHeight;map.easeTo({center:[p.lo,p.la],zoom:z==null?(map.getZoom()<12.5?14:map.getZoom()):z,offset:[(R.l+R.r)/2-W/2,(R.t+R.b)/2-H/2],duration:550})}
+function fitTo(ps,maxZ){if(!map||!ps.length)return;if(ps.length===1){flyTo(ps[0],Math.max(map.getZoom(),Math.min(maxZ||14,14)));return}
   const b=new maplibregl.LngLatBounds();ps.forEach(p=>b.extend([p.lo,p.la]));map.fitBounds(b,{padding:padFor(visRect(1),30),maxZoom:maxZ||15,duration:550})}
 function goRegion(i){if(!map)return;stopFollow();backToList(true);if(ST===2)setST(0);fitBox(REG[i][1])}
 $("#zin").onclick=()=>map&&map.zoomIn();$("#zout").onclick=()=>map&&map.zoomOut();
@@ -388,7 +388,7 @@ let listScroll=0;
 function openDetail(p,fly){if(!p)return;stopFollow();blurQ();if(VIEW==="list")listScroll=shb.scrollTop;sel=p.i;VIEW="detail";
   $("#listView").hidden=true;$("#detail").hidden=false;renderDetail();shb.scrollTop=0;
   if(ST===0||ST===2)setST(1);drawSel();
-  if(map){const R=visRect(1),pt=map.project([p.lo,p.la]);if(fly||pt.x<R.l+20||pt.x>R.r-20||pt.y<R.t+20||pt.y>R.b-20)flyTo(p,fly?Math.max(map.getZoom(),15.5):map.getZoom(),1)}
+  if(map){const R=visRect(1),pt=map.project([p.lo,p.la]);if(fly||pt.x<R.l+20||pt.x>R.r-20||pt.y<R.t+20||pt.y>R.b-20)flyTo(p,fly?Math.max(map.getZoom(),14):map.getZoom(),1)}
   if(COURSEMODE){const li=document.querySelector(`.course li[data-id="${CSS.escape(p.id)}"]`);if(li)li.classList.add("flash")}}
 function backToList(quiet){if(VIEW!=="detail"){if(!quiet)renderList();return}VIEW="list";sel=null;$("#detail").hidden=true;$("#listView").hidden=false;drawSel();if(!quiet){renderList();shb.scrollTop=listScroll}}
 function infoCard(p){const o=openNow(p);const th=todayHours(p);

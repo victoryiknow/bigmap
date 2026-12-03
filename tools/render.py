@@ -12,7 +12,7 @@ inner = ('<title>빅맵</title>\n<meta name="claude:viewport-fit-sides" content=
          f'const DATA={J(D)};\n{js}</script>\n')
 open(os.path.join(T, 'artifact.html'), 'w', encoding='utf8').write(inner)
 web = ('<!doctype html>\n<html lang="ko"><head><meta charset="utf-8">\n'
-       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+       '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n'
        '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">\n'
        '<meta name="apple-mobile-web-app-title" content="빅맵">\n<style>html,body{margin:0;padding:0;height:100%}</style>\n'
        '</head><body>\n' + inner + '\n</body></html>\n')
