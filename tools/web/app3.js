@@ -71,7 +71,7 @@ function introParts(p){const S=[],x=p.x;
   if(!p.ds&&p.bs&&p.d)S.push(p.d.trim());
   const M=p.ds?[]:menuNames(p).slice(0,2);if(M.length===2)S.push(`${wa(M[0])} ${ga(M[1])} 대표 메뉴예요.`);else if(M.length===1)S.push(`${ga(M[0])} 대표 메뉴예요.`);
   const H=[];const st=x.find(v=>/^star/.test(v));if(st)H.push(`미쉐린 ${st.slice(4)}스타`);else if(x.includes("bib"))H.push("미쉐린 빕구르망");else if(x.includes("selected"))H.push("미쉐린 가이드");
-  if(x.some(v=>/^ribbon/.test(v)))H.push("블루리본");if(x.includes("century"))H.push("백년가게");if(x.includes("future"))H.push("서울미래유산");
+  if(x.some(v=>/^ribbon/.test(v)))H.push("블루리본");if(x.includes("seoul100"))H.push("서울미식 100선");if(x.includes("century"))H.push("백년가게");if(x.includes("future"))H.push("서울미래유산");
   if(H.length)S.push(`${H.join(", ")}에 선정됐어요.`);
   if(p.kr)S.push(`카카오맵 평점 ${p.kr[0].toFixed(1)}점(리뷰 ${p.kr[1].toLocaleString()}개, 2026년 11월 기준)이에요.`);
   if(p.dcr)S.push(`다이닝코드 동네 순위 ${p.dcr}위권에 들어요.`);
@@ -91,9 +91,9 @@ function rebuild(){P=[...DATA,...ADDED].filter(p=>!HIDE[p.id]).map((p,i)=>prep(p
 
 /* ===== 출처 ===== */
 const isTube=p=>p.x.includes("tube");
-const SRC_L=[["v","빅토리아노 맛집",p=>p.v===1],["multi","여러 곳 인정",p=>srcCount(p)>=2],["mich","미쉐린",p=>p.x.some(x=>/^star|^bib|^selected/.test(x))],["ribbon","블루리본",p=>p.x.some(x=>/^ribbon/.test(x))],["tube","유튜버 추천",isTube],["tv","TV 맛집",p=>p.x.includes("wed")||p.x.includes("tv")],["chef","셰프·식객 추천",p=>p.x.includes("chef")],["mag","잡지 추천",p=>p.x.includes("mag")||p.x.includes("rank")],["dcode","다이닝코드 상위",p=>p.x.includes("dcode")],["old","노포·백년가게",p=>p.x.includes("century")||p.x.includes("future")||p.x.includes("nopo")],["cheap","착한가격",p=>p.x.includes("cheap")],["mine","직접 가봄",p=>!!VIS[p.id]]];
+const SRC_L=[["v","빅토리아노 맛집",p=>p.v===1],["multi","여러 곳 인정",p=>srcCount(p)>=2],["mich","미쉐린",p=>p.x.some(x=>/^star|^bib|^selected/.test(x))],["ribbon","블루리본",p=>p.x.some(x=>/^ribbon/.test(x))],["s100","서울미식 100선",p=>p.x.includes("seoul100")],["tube","유튜버 추천",isTube],["tv","TV 맛집",p=>p.x.includes("wed")||p.x.includes("tv")],["chef","셰프·식객 추천",p=>p.x.includes("chef")],["mag","잡지 추천",p=>p.x.includes("mag")||p.x.includes("rank")],["dcode","다이닝코드 상위",p=>p.x.includes("dcode")],["old","노포·백년가게",p=>p.x.includes("century")||p.x.includes("future")||p.x.includes("nopo")],["cheap","착한가격",p=>p.x.includes("cheap")],["mine","직접 가봄",p=>!!VIS[p.id]]];
 const SRCF=Object.fromEntries(SRC_L.map(s=>[s[0],s[2]]));
-const TUBERS=["정육왕","김사원세끼","비밀이야","먹을텐데","또간집","참피디","육식맨","빅페이스","윤호찌","잡식맨","취요남"];
+const TUBERS=["정육왕","김사원세끼","비밀이야","먹을텐데","또간집","참피디","육식맨","빅페이스","윤호찌","잡식맨","취요남","지뉼랭가이드","재슐랭가이드","회사랑","마리아주","먹적","맛객리우","맛출장","맛집오타쿠","맛있겠다","떡볶퀸"];
 const REG=[["서울 전체",[126.80,37.43,127.18,37.70]],["종로·중구",[126.955,37.553,127.02,37.59]],["마포·서대문",[126.88,37.535,126.97,37.60]],["용산·이태원",[126.955,37.515,127.01,37.555]],["성수·광진",[127.02,37.53,127.10,37.57]],["강남·서초",[126.98,37.47,127.07,37.535]],["송파·강동",[127.07,37.47,127.18,37.56]],["여의도·영등포",[126.88,37.495,126.95,37.54]],
   ["경기 남부",[126.95,37.2,127.2,37.45]],["경기 북부",[126.7,37.6,127.1,37.8]],["인천",[126.55,37.35,126.8,37.6]],["춘천",[127.66,37.83,127.79,37.92]],["강릉·속초",[128.5,37.7,128.95,38.25]],["대전",[127.3,36.25,127.5,36.45]],["전주",[127.05,35.78,127.18,35.87]],["대구",[128.5,35.8,128.7,35.93]],["경주",[129.15,35.78,129.28,35.88]],["부산",[128.95,35.05,129.22,35.25]],["광주",[126.8,35.1,126.97,35.22]],["여수",[127.6,34.7,127.8,34.8]],["제주",[126.15,33.2,126.95,33.57]],["전국",[125.6,33.1,129.6,38.6]]];
 
@@ -324,14 +324,14 @@ const ICO={pin:sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 
 
 /* ===== 배지 ===== */
 function srcNames(p){const o=[];for(const b of (p.bs||"").split(" · ")){const n=/백반기행/.test(b)?"백반기행":/생활의 ?달인/.test(b)?"생활의 달인":/흑백요리사/.test(b)?"흑백요리사":/허영만|식객/.test(b)?"식객 허영만":/셰프/.test(b)?"셰프 단골":/티맵/.test(b)?"티맵 랭킹":/노포/.test(b)?"노포 기사":b?"잡지 추천":"";if(n&&!o.includes(n))o.push(n)}return o}
-function srcCount(p){if(p._sc!==undefined)return p._sc;const x=p.x,g=new Set();if(x.some(t=>/^star|^bib|^selected/.test(t)))g.add("m");if(x.some(t=>/^ribbon/.test(t)))g.add("r");if(x.some(t=>/century|future|nopo/.test(t)))g.add("o");for(const t of ["wed","tv","chef","dcode"])if(x.includes(t))g.add(t);if(x.includes("mag")||x.includes("rank"))g.add("mag");if(p.v===1||x.includes("nlist"))g.add("me");return p._sc=g.size+tubers(p).length}
+function srcCount(p){if(p._sc!==undefined)return p._sc;const x=p.x,g=new Set();if(x.some(t=>/^star|^bib|^selected/.test(t)))g.add("m");if(x.some(t=>/^ribbon/.test(t)))g.add("r");if(x.includes("seoul100"))g.add("s100");if(x.some(t=>/century|future|nopo/.test(t)))g.add("o");for(const t of ["wed","tv","chef","dcode"])if(x.includes(t))g.add(t);if(x.includes("mag")||x.includes("rank"))g.add("mag");if(p.v===1||x.includes("nlist"))g.add("me");return p._sc=g.size+tubers(p).length}
 function tubers(p){return [...new Set((p.by||"").split(",").map(s=>s.trim()).filter(Boolean))]}
 function badges(p,max){const t=[],x=p.x;
   if(p.v)t.push(["v","★ 빅토리아노 맛집"]);
   if(VIS[p.id])t.push(["mine","직접 가봄"]);
   const st=x.find(v=>/^star/.test(v));if(srcCount(p)>=2)t.push(["multi",`여러 곳 인정 ${srcCount(p)}`]);if(st)t.push(["mich",`미쉐린 ${"★".repeat(+st.slice(4))}`]);else if(x.includes("bib"))t.push(["mich","빕구르망"]);else if(x.includes("selected"))t.push(["mich","미쉐린"]);if(x.includes("dcode"))t.push(["mag","다이닝코드 상위"]);
   const rb=x.find(v=>/^ribbon/.test(v));if(rb)t.push(["ribbon",`블루리본${+rb.slice(6)>1?" "+rb.slice(6)+"개":""}`]);
-  if(x.includes("century"))t.push(["old","백년가게"]);if(x.includes("future"))t.push(["old","서울미래유산"]);
+  if(x.includes("seoul100"))t.push(["mich","서울미식 100선"]);if(x.includes("century"))t.push(["old","백년가게"]);if(x.includes("future"))t.push(["old","서울미래유산"]);
   if(x.includes("wed"))t.push(["wed","수요미식회"]);
   srcNames(p).forEach(n=>t.push([/요리사|셰프|허영만/.test(n)?"chef":/노포|GQ|바자/.test(n)?"old":/백반|달인|티맵/.test(n)?"wed":"mag",n]));
   if(isTube(p)){const T=tubers(p);(T.length?T:["유튜버"]).forEach(n=>t.push(["tube",n]))}
