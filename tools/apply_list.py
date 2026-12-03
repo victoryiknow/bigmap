@@ -26,6 +26,8 @@ def merge(p, it):
         p['by'] = ', '.join(bs)
         if not p.get('vid') and it.get('vid'): p['vid'] = it['vid']
     if it.get('src') and not p.get('src'): p['src'] = it['src']
+    for f in ('am', 'tel'):
+        if it.get(f) and not p.get(f): p[f] = it[f]
 tagged, added, skipped = [], [], []
 for it in X['items']:
     k = str(it['kk']); d = X['D'].get(k)
@@ -34,16 +36,17 @@ for it in X['items']:
     H, Xo, M, A = d
     if not A or not A[3]: skipped.append((it.get('n') or k) + ' (좌표 없음)'); continue
     if A[2] and A[2] != 'Y': skipped.append((it.get('n') or k) + ' (폐업)'); continue
-    la, lo = A[3], A[4]; name = it.get('n') or k
+    la, lo = A[3], A[4]; name = it.get('n') or (A[5] if len(A) > 5 and A[5] else k)
     same = [q for q in D if norm(q['n']) == norm(name) and near(q, la, lo)]
     if same: merge(same[0], it); same[0].setdefault('kk', k); tagged.append(same[0]['n']); continue
-    if it['tag'] == 'tube' and (NONFOOD.search(A[1] or '') or not re.match(r'^(한식|양식|일식|중식|아시아음식|분식|카페|간식|패스트푸드|치킨|술집|뷔페|퓨전요리|샤브샤브|해물,생선|육류,고기|오리|닭요리|도시락|떡볶이|국수|냉면|베이커리|제과)', A[1] or '') or CHAIN.search(name)):
+    if not it.get('c') and (NONFOOD.search(A[1] or '') or not re.match(r'^(한식|양식|일식|중식|아시아음식|분식|카페|간식|패스트푸드|치킨|술집|뷔페|퓨전요리|샤브샤브|해물,생선|육류,고기|오리|닭요리|도시락|떡볶이|국수|냉면|베이커리|제과)', A[1] or '') or CHAIN.search(name)):
         skipped.append(name + ' (' + (A[1] or '') + ')'); continue
-    c, s = kcat(A[1])
+    c, s = (it['c'], it['s']) if it.get('c') else kcat(A[1])
     if c == 'bar' and it['tag'] == 'tube': skipped.append(name + ' (술집)'); continue
     p = {'kk': k, 'id': sid(name, la, lo), 'n': name, 'c': c, 's': s, 'a': area(A[0]), 'addr': A[0], 'la': la, 'lo': lo,
          'x': [it['tag']], 'nc': A[1].split('>')[-1] if A[1] else ''}
-    for f in ('by', 'vid', 'src'):
+    if len(A) > 6 and A[6]: p['tel'] = A[6].split(',')[0].strip()
+    for f in ('by', 'vid', 'src', 'am', 'tel'):
         if it.get(f): p[f] = it[f]
     if H and H.replace(',', ''):
         oh, txt = kparse(H)

@@ -5,17 +5,18 @@ const DARK=matchMedia("(prefers-color-scheme: dark)").matches;
 const WIDE=()=>innerWidth>=900;
 
 /* ===== 분류 ===== */
-const MAIN={food:"식당",cafe:"카페·빵",bar:"술집"};
+const MAIN={food:"식당",cafe:"카페·빵",bar:"술집",spot:"놀거리"};
 const SUBS={food:{korean:"한식·백반",soup:"국밥·탕",noodle:"냉면·국수",meat:"고기",sea:"회·해산물",japanese:"일식",chinese:"중식",western:"양식",asian:"아시아",bunsik:"분식·만두",fine:"코스요리"},
   cafe:{cafe:"카페",bakery:"빵집",dessert:"디저트·떡"},
-  bar:{izakaya:"이자카야",wine:"와인",beer:"맥주·펍",cocktail:"칵테일·위스키",pocha:"포차·주점"}};
-const EMO={korean:"🍚",soup:"🍲",noodle:"🍜",meat:"🥩",sea:"🐟",japanese:"🍣",chinese:"🥟",western:"🍝",asian:"🍛",bunsik:"🍢",fine:"🍽️",cafe:"☕",bakery:"🥐",dessert:"🍰",izakaya:"🏮",wine:"🍷",beer:"🍺",cocktail:"🍸",pocha:"🍶"};
+  bar:{izakaya:"이자카야",wine:"와인",beer:"맥주·펍",cocktail:"칵테일·위스키",pocha:"포차·주점"},
+  spot:{sight:"볼거리",market:"시장·거리",play:"체험·쇼핑",camp:"차박"}};
+const EMO={korean:"🍚",soup:"🍲",noodle:"🍜",meat:"🥩",sea:"🐟",japanese:"🍣",chinese:"🥟",western:"🍝",asian:"🍛",bunsik:"🍢",fine:"🍽️",cafe:"☕",bakery:"🥐",dessert:"🍰",izakaya:"🏮",wine:"🍷",beer:"🍺",cocktail:"🍸",pocha:"🍶",sight:"📍",market:"🧺",play:"🎡",camp:"🚐"};
 const SUBC=DARK?{korean:"#f0954a",soup:"#e8b04b",noodle:"#d8c25a",meat:"#f06a6a",sea:"#5aa9e6",japanese:"#45b8a8",chinese:"#e57aa6",western:"#a88ae6",asian:"#8cc56a",bunsik:"#f0a070",fine:"#c9a2f0",cafe:"#c49a7c",bakery:"#d6ad6e",dessert:"#e09ab8",izakaya:"#e0707a",wine:"#d06a96",beer:"#e0b040",cocktail:"#8f94ff",pocha:"#b39ae0"}
  :{korean:"#e0782b",soup:"#c98a14",noodle:"#a8930c",meat:"#d64545",sea:"#2f80c2",japanese:"#13887a",chinese:"#c2417a",western:"#7a5ac8",asian:"#4e9a2f",bunsik:"#e26a2c",fine:"#5b3fa8",cafe:"#8b5e3c",bakery:"#b07a2a",dessert:"#c0628c",izakaya:"#b8323e",wine:"#9e2a5e",beer:"#b88411",cocktail:"#4b4fc4",pocha:"#6d5d9e"};
 const GOLD=DARK?"#ffc23d":"#ffb300";
 const subName=(c,k)=>(SUBS[c]||{})[k]||"";
-const CFOOD=DARK?"#ff8a4c":"#e8641b",CCAFE=DARK?"#c9976b":"#8b5a32",CVIS=DARK?"#6aa2ff":"#2f6fde";
-const colOf=p=>VIS[p.id]?CVIS:p.c==="cafe"?CCAFE:CFOOD;
+const CFOOD=DARK?"#ff8a4c":"#e8641b",CCAFE=DARK?"#c9976b":"#8b5a32",CVIS=DARK?"#6aa2ff":"#2f6fde",CSPOT=DARK?"#4cc79a":"#1f8a5e";
+const colOf=p=>VIS[p.id]?CVIS:p.c==="cafe"?CCAFE:p.c==="spot"?CSPOT:CFOOD;
 const kindLabel=p=>p.k||subName(p.c,p.s);
 /* ===== 영업시간 ===== */
 const DAYS="일월화수목금토",DK=["sun","mon","tue","wed","thu","fri","sat"];
@@ -69,6 +70,7 @@ function introParts(p){const S=[],x=p.x;
   const yr=p.yr&&String(p.yr).match(/\d{4}/);const ar=shortArea(p.a);
   if(p.ds)S.push(p.ds);else S.push(`${yr?yr[0]+"년에 문 연 ":""}${ar?ar+" ":""}${ida(kindNoun(kindLabel(p)))}.`);
   if(!p.ds&&p.bs&&p.d)S.push(p.d.trim());
+  if(p.am)S.push(`아림 메모: ${p.am}`);
   const M=p.ds?[]:menuNames(p).slice(0,2);if(M.length===2)S.push(`${wa(M[0])} ${ga(M[1])} 대표 메뉴예요.`);else if(M.length===1)S.push(`${ga(M[0])} 대표 메뉴예요.`);
   const H=[];const st=x.find(v=>/^star/.test(v));if(st)H.push(`미쉐린 ${st.slice(4)}스타`);else if(x.includes("bib"))H.push("미쉐린 빕구르망");else if(x.includes("selected"))H.push("미쉐린 가이드");
   if(x.some(v=>/^ribbon/.test(v)))H.push("블루리본");if(x.includes("seoul100"))H.push("서울미식 100선");if(x.includes("century"))H.push("백년가게");if(x.includes("future"))H.push("서울미래유산");
@@ -91,7 +93,7 @@ function rebuild(){P=[...DATA,...ADDED].filter(p=>!HIDE[p.id]).map((p,i)=>prep(p
 
 /* ===== 출처 ===== */
 const isTube=p=>p.x.includes("tube");
-const SRC_L=[["v","빅토리아노 맛집",p=>p.v===1],["multi","여러 곳 인정",p=>srcCount(p)>=2],["mich","미쉐린",p=>p.x.some(x=>/^star|^bib|^selected/.test(x))],["ribbon","블루리본",p=>p.x.some(x=>/^ribbon/.test(x))],["s100","서울미식 100선",p=>p.x.includes("seoul100")],["tube","유튜버 추천",isTube],["tv","TV 맛집",p=>p.x.includes("wed")||p.x.includes("tv")],["chef","셰프·식객 추천",p=>p.x.includes("chef")],["mag","잡지 추천",p=>p.x.includes("mag")||p.x.includes("rank")],["dcode","다이닝코드 상위",p=>p.x.includes("dcode")],["old","노포·백년가게",p=>p.x.includes("century")||p.x.includes("future")||p.x.includes("nopo")],["cheap","착한가격",p=>p.x.includes("cheap")],["mine","직접 가봄",p=>!!VIS[p.id]]];
+const SRC_L=[["v","빅토리아노 맛집",p=>p.v===1],["arim","아림픽",p=>p.x.includes("arim")],["flist","부산 맛집 리스트",p=>p.x.includes("flist")],["multi","여러 곳 인정",p=>srcCount(p)>=2],["mich","미쉐린",p=>p.x.some(x=>/^star|^bib|^selected/.test(x))],["ribbon","블루리본",p=>p.x.some(x=>/^ribbon/.test(x))],["s100","서울미식 100선",p=>p.x.includes("seoul100")],["tube","유튜버 추천",isTube],["tv","TV 맛집",p=>p.x.includes("wed")||p.x.includes("tv")],["chef","셰프·식객 추천",p=>p.x.includes("chef")],["mag","잡지 추천",p=>p.x.includes("mag")||p.x.includes("rank")],["dcode","다이닝코드 상위",p=>p.x.includes("dcode")],["old","노포·백년가게",p=>p.x.includes("century")||p.x.includes("future")||p.x.includes("nopo")],["cheap","착한가격",p=>p.x.includes("cheap")],["mine","직접 가봄",p=>!!VIS[p.id]]];
 const SRCF=Object.fromEntries(SRC_L.map(s=>[s[0],s[2]]));
 const TUBERS=["정육왕","김사원세끼","비밀이야","먹을텐데","또간집","참피디","육식맨","빅페이스","윤호찌","잡식맨","취요남","지뉼랭가이드","재슐랭가이드","회사랑","마리아주","먹적","맛객리우","맛출장","맛집오타쿠","맛있겠다","떡볶퀸"];
 const REG=[["서울 전체",[126.80,37.43,127.18,37.70]],["종로·중구",[126.955,37.553,127.02,37.59]],["마포·서대문",[126.88,37.535,126.97,37.60]],["용산·이태원",[126.955,37.515,127.01,37.555]],["성수·광진",[127.02,37.53,127.10,37.57]],["강남·서초",[126.98,37.47,127.07,37.535]],["송파·강동",[127.07,37.47,127.18,37.56]],["여의도·영등포",[126.88,37.495,126.95,37.54]],
@@ -101,7 +103,7 @@ const REG=[["서울 전체",[126.80,37.43,127.18,37.70]],["종로·중구",[126.
 let OPEN=false;
 let CATS=new Set(LS.get("bm3-cats",[]).filter(k=>MAIN[k])),SRC=new Set(LS.get("bm3-src",[]).filter(k=>SRCF[k]&&k!=="mine"&&k!=="multi")),SUBSEL=LS.get("bm3-sub",{}),TUBE="",query="",sort="near",COURSEMODE=false,sel=null,me=null,limit=40,VIEW="list",COURSE=LS.get("bm-course",{});
 function save(){LS.set("bm3-cats",[...CATS]);LS.set("bm3-src",[...SRC]);LS.set("bm3-sub",SUBSEL)}
-function qOK(p){if(!query)return true;const s=[p.n,p.a,p.addr,p.m,p.d,p.fd,p.nc,p.by,p.vid,MAIN[p.c],subName(p.c,p.s),p.v?"빅토리아노":"",VIS[p.id]&&VIS[p.id].note].join(" ").toLowerCase();return query.toLowerCase().split(/\s+/).every(t=>s.includes(t))}
+function qOK(p){if(!query)return true;const s=[p.n,p.a,p.addr,p.m,p.d,p.fd,p.nc,p.am,p.x.includes("arim")?"아림픽":"",p.by,p.vid,MAIN[p.c],subName(p.c,p.s),p.v?"빅토리아노":"",VIS[p.id]&&VIS[p.id].note].join(" ").toLowerCase();return query.toLowerCase().split(/\s+/).every(t=>s.includes(t))}
 function baseOK(p){if(SRC.size&&![...SRC].some(f=>SRCF[f](p)))return false;if(TUBE&&!(p.by||"").includes(TUBE))return false;return qOK(p)}
 function catOK(p){if(CATS.size&&!CATS.has(p.c))return false;const ss=SUBSEL[p.c];if(ss&&ss!=="all"&&p.s!==ss)return false;return true}
 const match=p=>COURSEMODE?!!COURSE[p.id]:catOK(p)&&baseOK(p)&&(!OPEN||openNow(p)===true);
@@ -111,8 +113,8 @@ const nActive=()=>(OPEN?1:0)+CATS.size+SRC.size+Object.values(SUBSEL).filter(v=>
 function setHTML(el,h){if(el.__h===h)return;el.innerHTML=h;el.__h=h}
 const chip=(attr,on,label,cls)=>`<button type="button" class="chip${cls?" "+cls:""}" ${attr} aria-pressed="${on}">${label}</button>`;
 function chips(){
-  const nSrc=[...SRC].filter(k=>k!=="v"&&k!=="multi").length+(TUBE?1:0);
-  const h=[chip('data-open="1"',OPEN,'<span class="dot"></span>지금 영업 중'),chip('data-src="v"',SRC.has("v"),'<span class="st">★</span>내 맛집',"v"),
+  const nSrc=[...SRC].filter(k=>k!=="v"&&k!=="arim"&&k!=="multi").length+(TUBE?1:0);
+  const h=[chip('data-open="1"',OPEN,'<span class="dot"></span>지금 영업 중'),chip('data-src="v"',SRC.has("v"),'<span class="st">★</span>내 맛집',"v"),chip('data-src="arim"',SRC.has("arim"),'아림픽',"arim"),
     ...["food","cafe"].map(k=>chip(`data-cat="${k}"`,CATS.has(k),`${EMO[Object.keys(SUBS[k])[0]]} ${MAIN[k]}`)),
     chip('data-srcmenu="1"',nSrc>0,`출처${nSrc?" "+nSrc:""} ▾`)];
   setHTML($("#chips"),h.join(""));
@@ -325,10 +327,11 @@ const ICO={pin:sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 
 
 /* ===== 배지 ===== */
 function srcNames(p){const o=[];for(const b of (p.bs||"").split(" · ")){const n=/백반기행/.test(b)?"백반기행":/생활의 ?달인/.test(b)?"생활의 달인":/흑백요리사/.test(b)?"흑백요리사":/허영만|식객/.test(b)?"식객 허영만":/셰프/.test(b)?"셰프 단골":/티맵/.test(b)?"티맵 랭킹":/노포/.test(b)?"노포 기사":b?"잡지 추천":"";if(n&&!o.includes(n))o.push(n)}return o}
-function srcCount(p){if(p._sc!==undefined)return p._sc;const x=p.x,g=new Set();if(x.some(t=>/^star|^bib|^selected/.test(t)))g.add("m");if(x.some(t=>/^ribbon/.test(t)))g.add("r");if(x.includes("seoul100"))g.add("s100");if(x.some(t=>/century|future|nopo/.test(t)))g.add("o");for(const t of ["wed","tv","chef","dcode"])if(x.includes(t))g.add(t);if(x.includes("mag")||x.includes("rank"))g.add("mag");if(p.v===1||x.includes("nlist"))g.add("me");return p._sc=g.size+tubers(p).length}
+function srcCount(p){if(p._sc!==undefined)return p._sc;const x=p.x,g=new Set();if(x.some(t=>/^star|^bib|^selected/.test(t)))g.add("m");if(x.some(t=>/^ribbon/.test(t)))g.add("r");if(x.includes("seoul100"))g.add("s100");if(x.some(t=>/century|future|nopo/.test(t)))g.add("o");for(const t of ["wed","tv","chef","dcode"])if(x.includes(t))g.add(t);if(x.includes("mag")||x.includes("rank"))g.add("mag");if(p.v===1||x.includes("nlist"))g.add("me");if(x.includes("arim"))g.add("arim");if(x.includes("flist"))g.add("flist");return p._sc=g.size+tubers(p).length}
 function tubers(p){return [...new Set((p.by||"").split(",").map(s=>s.trim()).filter(Boolean))]}
 function badges(p,max){const t=[],x=p.x;
   if(p.v)t.push(["v","★ 빅토리아노 맛집"]);
+  if(x.includes("arim"))t.push(["arim","아림픽"]);
   if(VIS[p.id])t.push(["mine","직접 가봄"]);
   const st=x.find(v=>/^star/.test(v));if(srcCount(p)>=2)t.push(["multi",`여러 곳 인정 ${srcCount(p)}`]);if(st)t.push(["mich",`미쉐린 ${"★".repeat(+st.slice(4))}`]);else if(x.includes("bib"))t.push(["mich","빕구르망"]);else if(x.includes("selected"))t.push(["mich","미쉐린"]);if(x.includes("dcode"))t.push(["mag","다이닝코드 상위"]);
   const rb=x.find(v=>/^ribbon/.test(v));if(rb)t.push(["ribbon",`블루리본${+rb.slice(6)>1?" "+rb.slice(6)+"개":""}`]);
@@ -336,6 +339,7 @@ function badges(p,max){const t=[],x=p.x;
   if(x.includes("wed"))t.push(["wed","수요미식회"]);
   srcNames(p).forEach(n=>t.push([/요리사|셰프|허영만/.test(n)?"chef":/노포|GQ|바자/.test(n)?"old":/백반|달인|티맵/.test(n)?"wed":"mag",n]));
   if(isTube(p)){const T=tubers(p);(T.length?T:["유튜버"]).forEach(n=>t.push(["tube",n]))}
+  if(x.includes("flist"))t.push(["mag","부산 맛집 리스트"]);
   if(x.includes("cheap"))t.push(["cheap","착한가격"]);
   if(p.added)t.push(["mine","직접 추가"]);
   const L=max&&t.length>max?[...t.slice(0,max),["",`+${t.length-max}`]]:t;
