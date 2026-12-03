@@ -99,7 +99,7 @@ const REG=[["서울 전체",[126.80,37.43,127.18,37.70]],["종로·중구",[126.
 
 /* ===== 상태 ===== */
 let OPEN=false;
-let CATS=new Set(LS.get("bm3-cats",[]).filter(k=>MAIN[k])),SRC=new Set(LS.get("bm3-src",[]).filter(k=>SRCF[k]&&k!=="mine")),SUBSEL=LS.get("bm3-sub",{}),TUBE="",query="",sort="near",COURSEMODE=false,sel=null,me=null,limit=40,VIEW="list",COURSE=LS.get("bm-course",{});
+let CATS=new Set(LS.get("bm3-cats",[]).filter(k=>MAIN[k])),SRC=new Set(LS.get("bm3-src",[]).filter(k=>SRCF[k]&&k!=="mine"&&k!=="multi")),SUBSEL=LS.get("bm3-sub",{}),TUBE="",query="",sort="near",COURSEMODE=false,sel=null,me=null,limit=40,VIEW="list",COURSE=LS.get("bm-course",{});
 function save(){LS.set("bm3-cats",[...CATS]);LS.set("bm3-src",[...SRC]);LS.set("bm3-sub",SUBSEL)}
 function qOK(p){if(!query)return true;const s=[p.n,p.a,p.addr,p.m,p.d,p.fd,p.nc,p.by,p.vid,MAIN[p.c],subName(p.c,p.s),p.v?"빅토리아노":"",VIS[p.id]&&VIS[p.id].note].join(" ").toLowerCase();return query.toLowerCase().split(/\s+/).every(t=>s.includes(t))}
 function baseOK(p){if(SRC.size&&![...SRC].some(f=>SRCF[f](p)))return false;if(TUBE&&!(p.by||"").includes(TUBE))return false;return qOK(p)}
@@ -112,7 +112,7 @@ function setHTML(el,h){if(el.__h===h)return;el.innerHTML=h;el.__h=h}
 const chip=(attr,on,label,cls)=>`<button type="button" class="chip${cls?" "+cls:""}" ${attr} aria-pressed="${on}">${label}</button>`;
 function chips(){
   const nSrc=[...SRC].filter(k=>k!=="v"&&k!=="multi").length+(TUBE?1:0);
-  const h=[chip('data-open="1"',OPEN,'<span class="dot"></span>지금 영업 중'),chip('data-src="multi"',SRC.has("multi"),'✔ 믿을 만한 곳만'),chip('data-src="v"',SRC.has("v"),'<span class="st">★</span>내 맛집',"v"),
+  const h=[chip('data-open="1"',OPEN,'<span class="dot"></span>지금 영업 중'),chip('data-src="v"',SRC.has("v"),'<span class="st">★</span>내 맛집',"v"),
     ...["food","cafe"].map(k=>chip(`data-cat="${k}"`,CATS.has(k),`${EMO[Object.keys(SUBS[k])[0]]} ${MAIN[k]}`)),
     chip('data-srcmenu="1"',nSrc>0,`출처${nSrc?" "+nSrc:""} ▾`)];
   setHTML($("#chips"),h.join(""));
@@ -276,6 +276,7 @@ function initMap(){
     if(VIEW==="detail")backToList()});
   ["pts","stars","clu"].forEach(l=>{map.on("mouseenter",l,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",l,()=>map.getCanvas().style.cursor="")});
   map.on("dragstart",()=>{blurQ();if(FOLLOW){FOLLOW=false;updMe()}});
+  {const c=map.getCanvasContainer(),dn=()=>{TOUCH=true;clearTimeout(touchT)},up=()=>{clearTimeout(touchT);touchT=setTimeout(()=>{TOUCH=false},350)};["touchstart","pointerdown","wheel"].forEach(t=>c.addEventListener(t,dn,{passive:true}));["touchend","touchcancel","pointerup","pointercancel"].forEach(t=>c.addEventListener(t,up,{passive:true}));c.addEventListener("wheel",up,{passive:true})}
   map.on("rotate",()=>{$("#north").hidden=Math.abs(map.getBearing())<0.5&&!HEAD;const i=$("#north .nd");if(i)i.style.transform=`rotate(${-map.getBearing()}deg)`});
   map.on("rotatestart",e=>{if(e.originalEvent&&HEAD)stopHeading()});
 }
@@ -464,7 +465,7 @@ async function doShare(text,title){try{if(navigator.share){await navigator.share
   try{await navigator.clipboard.writeText(text);toast("복사했어요. 카톡에 붙여넣으면 돼요.")}catch(_){toast("공유를 할 수 없는 화면이에요.")}}
 
 /* ===== 내 위치 · 방향 ===== */
-let watchId=null,FOLLOW=false,HEAD=false,HEADING=null,gotHead=false,NOPERM=false,oriRAF=0;
+let watchId=null,FOLLOW=false,HEAD=false,HEADING=null,gotHead=false,NOPERM=false,oriRAF=0,TOUCH=false,touchT=0;
 function updMe(){const b=$("#me");b.classList.toggle("on",!!me);b.classList.toggle("follow",FOLLOW&&!HEAD);b.classList.toggle("head",HEAD);b.innerHTML=HEAD?ICO.head:ICO.me;b.setAttribute("aria-label",HEAD?"방향 보기 끄기":FOLLOW?"내 방향대로 보기":"내 위치");
   if(meMk){meMk.getElement().querySelector(".cone").hidden=HEADING==null}}
 function locate(cb){if(!navigator.geolocation){toast("이 화면에서는 위치를 쓸 수 없어요. 지도를 옮기면 가운데 기준으로 가까운 순이 돼요.",4200);cb&&cb(false);return}
@@ -475,6 +476,7 @@ const inArea=m=>m&&m.la>32.8&&m.la<38.8&&m.lo>124.5&&m.lo<131.2;
 function setMe(pos){me={la:pos.coords.latitude,lo:pos.coords.longitude};
   if(map){if(!meMk){const el=document.createElement("div");el.className="me-mk";el.innerHTML='<div class="cone" hidden></div><div class="d"></div>';meMk=new maplibregl.Marker({element:el,rotationAlignment:"map"}).setLngLat([me.lo,me.la]).addTo(map)}else meMk.setLngLat([me.lo,me.la])}
   if(FOLLOW&&!HEAD&&map&&inArea(me)&&!map.isMoving())flyTo(me,map.getZoom());
+  else if(FOLLOW&&HEAD&&map&&inArea(me)&&!TOUCH&&!map.isMoving())map.easeTo({center:[me.lo,me.la],duration:300});
   updMe();if(sort==="me"&&VIEW==="list")renderListSoon()}
 function centerMe(){if(!me||!map)return;if(!inArea(me)){toast("지금 계신 곳은 지도 범위 밖이에요.");return}flyTo(me,Math.max(map.getZoom(),15))}
 function stopFollow(){if(FOLLOW||HEAD){if(HEAD)stopHeading();FOLLOW=false;updMe()}}
@@ -488,7 +490,7 @@ function onOri(e){let h=null;if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCom
   if(h==null)return;h+=(screen.orientation&&screen.orientation.angle)||window.orientation||0;h=((h%360)+360)%360;gotHead=true;
   const dd=HEADING==null?0:((h-HEADING+540)%360)-180;HEADING=HEADING==null?h:(HEADING+dd*0.3+360)%360;
   if(meMk){const c=meMk.getElement().querySelector(".cone");c.hidden=false;c.style.transform=`rotate(${HEADING}deg)`}
-  if(!HEAD||!map||oriRAF)return;oriRAF=requestAnimationFrame(()=>{oriRAF=0;if(!HEAD)return;const opt={bearing:HEADING};if(FOLLOW&&me&&inArea(me))opt.center=[me.lo,me.la];map.jumpTo(opt)})}
+  if(!HEAD||!map||oriRAF||TOUCH)return;oriRAF=requestAnimationFrame(()=>{oriRAF=0;if(!HEAD||TOUCH||map.isZooming())return;const opt={bearing:HEADING};if(FOLLOW&&me&&inArea(me))opt.center=[me.lo,me.la];map.jumpTo(opt)})}
 function startHeading(){const go=()=>{HEAD=true;FOLLOW=true;gotHead=false;window.addEventListener(ORI,onOri,true);updMe();centerMe();
     setTimeout(()=>{if(HEAD&&!gotHead){stopHeading();map&&map.easeTo({bearing:0});toast(NOPERM?"방향 권한이 꺼져 있어요.":"휴대폰 방향을 읽지 못했어요. 잠시 뒤 다시 눌러 주세요.")}},2500)};
   try{if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){DeviceOrientationEvent.requestPermission().then(r=>{NOPERM=r!=="granted";go()}).catch(()=>{NOPERM=true;go()});return}}catch(_){}
