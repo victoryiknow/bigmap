@@ -4,6 +4,7 @@ list.json = {"items": [{"kk": 카카오id, "n": 이름(선택), "tag": "seoul100
 - 이미 있는 가게(kk 같음, 또는 같은 이름이 150m 안): 출처 태그만 붙이고 by/vid는 없을 때만 채움
 - 없는 가게: 카카오 정보로 새로 넣음(폐업·좌표 없음·술집 제외). 소개글은 쓰지 않음."""
 import json, os, sys, math, re
+from pkclass import classify
 from kparse import kparse
 from cats import kcat, norm, area
 T = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +34,8 @@ for it in X['items']:
     k = str(it['kk']); d = X['D'].get(k)
     if k in byk: merge(byk[k], it); tagged.append(byk[k]['n']); continue
     if not d: skipped.append((it.get('n') or k) + ' (카카오 응답 없음)'); continue
-    H, Xo, M, A = d
+    H, Xo, M, A = d[:4]; PKI = d[4] if len(d) > 4 else None
+    if PKI: PKI = [classify(PKI[0], PKI[1]), PKI[1]]
     if not A or not A[3]: skipped.append((it.get('n') or k) + ' (좌표 없음)'); continue
     if A[2] and A[2] != 'Y': skipped.append((it.get('n') or k) + ' (폐업)'); continue
     la, lo = A[3], A[4]; name = it.get('n') or (A[5] if len(A) > 5 and A[5] else k)
@@ -53,6 +55,8 @@ for it in X['items']:
         if oh: p['oh'] = oh; p['h'] = txt + (' · ' + Xo if Xo else ''); p['hd'] = '카카오맵 ' + ym
     elif Xo: p['kx'] = Xo
     if M: p['m'] = ', '.join(x.replace('~', ' ') for x in M.split(';') if x)
+    if PKI and PKI[0]: p['pk'] = PKI[0]
+    if PKI and PKI[1]: p['pkt'] = PKI[1]
     D.append(p); byk[k] = p; added.append(name + ' (' + p['a'] + ')')
 json.dump(D, open(os.path.join(T, 'places.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(json.dumps({'tagged': len(tagged), 'added': added, 'skipped': skipped, 'total': len(D)}, ensure_ascii=False))

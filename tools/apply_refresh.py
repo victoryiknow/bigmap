@@ -3,6 +3,7 @@ refresh.json = {kakao_id: [H, X, M, [addr, cat, status, lat, lon]] 또는 null}
 - 카카오맵에서 폐업(status가 Y가 아님)으로 나온 곳은 뺌
 - 영업시간·휴무·메뉴는 새 값으로 바꿈 (새 값이 비어 있으면 그대로 둠)"""
 import json, os, sys
+from pkclass import classify
 from kparse import kparse
 T = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(sys.argv[1], encoding='utf8')); ym = sys.argv[2]
@@ -12,7 +13,8 @@ for p in D:
     k = str(p.get('kk') or ''); r = R.get(k) if k else None
     if not k or k not in R: out.append(p); continue
     if r is None: missing += 1; out.append(p); continue
-    H, X, M, A = r
+    H, X, M, A = r[:4]; PKI = r[4] if len(r) > 4 else None
+    if PKI: PKI = [classify(PKI[0], PKI[1]), PKI[1]]
     if A and A[2] and A[2] != 'Y':
         closed.append(p['n'] + ' (' + (p.get('a') or '') + ')'); continue
     before = (p.get('h'), p.get('m'))
@@ -21,6 +23,10 @@ for p in D:
         if oh: p['oh'] = oh; p['h'] = txt + (' · ' + X if X else ''); p['hd'] = '카카오맵 ' + ym; p.pop('kx', None)
     elif X: p['kx'] = X
     if M: p['m'] = ', '.join(x.replace('~', ' ') for x in M.split(';') if x)
+    if PKI:
+        p['pk'], p['pkt'] = PKI[0], PKI[1]
+        if not p['pk']: p.pop('pk')
+        if not p['pkt']: p.pop('pkt')
     if (p.get('h'), p.get('m')) != before: changed += 1
     out.append(p)
 # 한 번에 너무 많이 빠지면 카카오 응답 형식이 바뀐 것일 수 있으니 반영하지 않음

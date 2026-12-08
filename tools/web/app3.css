@@ -248,3 +248,6 @@ svg{display:block}
 .lg.n{width:22px;height:22px;background:var(--ink);color:var(--bg);font-size:11px;font-style:normal;font-weight:700}
 
 html,body{touch-action:manipulation}
+.ot.pk{color:#fff;background:#2f6fde;font-weight:800;padding:1px 5px}
+.pkb{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:#2f6fde;color:#fff;font-size:11px;font-weight:800;margin-right:4px}
+.pkl{font-weight:700}.pkl.y{color:#2f6fde}.pkl.near{color:#b45309}.pkl.n{color:var(--muted)}

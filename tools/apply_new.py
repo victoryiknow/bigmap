@@ -2,6 +2,7 @@
 scan.json = {"S": [[kakao_id, [이름, lat, lon, 카테고리, 리뷰수, 평점, 동], 다이닝코드순위], ...], "D": {kakao_id: [H, X, M, A]}}
 기준: 카카오 평점 4.2+ & 리뷰 30+ 이면서 다이닝코드 동네 순위 50위 안 (스캔 단계에서 거름). 술집은 뺌."""
 import json, os, sys, math
+from pkclass import classify
 from kparse import kparse
 from cats import kcat, norm, area
 T = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,8 @@ added = []
 for k, r, rank in X['S']:
     k = str(k); d = X['D'].get(k)
     if k in have or not d or not r: continue
-    H, Xo, M, A = d
+    H, Xo, M, A = d[:4]; PKI = d[4] if len(d) > 4 else None
+    if PKI: PKI = [classify(PKI[0], PKI[1]), PKI[1]]
     if not A or not A[3] or (A[2] and A[2] != 'Y'): continue
     c, s = kcat(A[1] or r[3])
     if c == 'bar': continue
@@ -30,6 +32,8 @@ for k, r, rank in X['S']:
         if oh: p['oh'] = oh; p['h'] = txt + (' · ' + Xo if Xo else ''); p['hd'] = '카카오맵 ' + ym
     elif Xo: p['kx'] = Xo
     if M: p['m'] = ', '.join(x.replace('~', ' ') for x in M.split(';') if x)
+    if PKI and PKI[0]: p['pk'] = PKI[0]
+    if PKI and PKI[1]: p['pkt'] = PKI[1]
     D.append(p); have.add(k); added.append(p['n'] + ' (' + p['a'] + ')')
 json.dump(D, open(os.path.join(T, 'places.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(json.dumps({'added': added, 'total': len(D)}, ensure_ascii=False))

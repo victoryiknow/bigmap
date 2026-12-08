@@ -100,21 +100,21 @@ const REG=[["서울 전체",[126.80,37.43,127.18,37.70]],["종로·중구",[126.
   ["경기 남부",[126.95,37.2,127.2,37.45]],["경기 북부",[126.7,37.6,127.1,37.8]],["인천",[126.55,37.35,126.8,37.6]],["춘천",[127.66,37.83,127.79,37.92]],["강릉·속초",[128.5,37.7,128.95,38.25]],["대전",[127.3,36.25,127.5,36.45]],["전주",[127.05,35.78,127.18,35.87]],["대구",[128.5,35.8,128.7,35.93]],["경주",[129.15,35.78,129.28,35.88]],["부산",[128.95,35.05,129.22,35.25]],["광주",[126.8,35.1,126.97,35.22]],["여수",[127.6,34.7,127.8,34.8]],["제주",[126.15,33.2,126.95,33.57]],["전국",[125.6,33.1,129.6,38.6]]];
 
 /* ===== 상태 ===== */
-let OPEN=false;
+let OPEN=false;let PARK=!!LS.get("bm3-park",false);
 let CATS=new Set(LS.get("bm3-cats",[]).filter(k=>MAIN[k])),SRC=new Set(LS.get("bm3-src",[]).filter(k=>SRCF[k]&&k!=="mine"&&k!=="multi")),SUBSEL=LS.get("bm3-sub",{}),TUBE="",query="",sort="near",COURSEMODE=false,sel=null,me=null,limit=40,VIEW="list",COURSE=LS.get("bm-course",{});
-function save(){LS.set("bm3-cats",[...CATS]);LS.set("bm3-src",[...SRC]);LS.set("bm3-sub",SUBSEL)}
+function save(){LS.set("bm3-park",PARK);LS.set("bm3-cats",[...CATS]);LS.set("bm3-src",[...SRC]);LS.set("bm3-sub",SUBSEL)}
 function qOK(p){if(!query)return true;const s=[p.n,p.a,p.addr,p.m,p.d,p.fd,p.nc,p.am,p.x.includes("arim")?"아림픽":"",p.by,p.vid,MAIN[p.c],subName(p.c,p.s),p.v?"빅토리아노":"",VIS[p.id]&&VIS[p.id].note].join(" ").toLowerCase();return query.toLowerCase().split(/\s+/).every(t=>s.includes(t))}
 function baseOK(p){if(SRC.size&&![...SRC].some(f=>SRCF[f](p)))return false;if(TUBE&&!(p.by||"").includes(TUBE))return false;return qOK(p)}
 function catOK(p){if(CATS.size&&!CATS.has(p.c))return false;const ss=SUBSEL[p.c];if(ss&&ss!=="all"&&p.s!==ss)return false;return true}
-const match=p=>COURSEMODE?!!COURSE[p.id]:catOK(p)&&baseOK(p)&&(!OPEN||openNow(p)===true);
-const nActive=()=>(OPEN?1:0)+CATS.size+SRC.size+Object.values(SUBSEL).filter(v=>v&&v!=="all").length+(TUBE?1:0);
+const match=p=>COURSEMODE?!!COURSE[p.id]:catOK(p)&&baseOK(p)&&(!OPEN||openNow(p)===true)&&(!PARK||p.pk==="y");
+const nActive=()=>(OPEN?1:0)+(PARK?1:0)+CATS.size+SRC.size+Object.values(SUBSEL).filter(v=>v&&v!=="all").length+(TUBE?1:0);
 
 /* ===== 위쪽 칩 ===== */
 function setHTML(el,h){if(el.__h===h)return;el.innerHTML=h;el.__h=h}
 const chip=(attr,on,label,cls)=>`<button type="button" class="chip${cls?" "+cls:""}" ${attr} aria-pressed="${on}">${label}</button>`;
 function chips(){
   const nSrc=[...SRC].filter(k=>k!=="v"&&k!=="arim"&&k!=="multi").length+(TUBE?1:0);
-  const h=[chip('data-open="1"',OPEN,'<span class="dot"></span>지금 영업 중'),chip('data-src="v"',SRC.has("v"),'<span class="st">★</span>내 맛집',"v"),chip('data-src="arim"',SRC.has("arim"),'아림픽',"arim"),
+  const h=[chip('data-open="1"',OPEN,'<span class="dot"></span>지금 영업 중'),chip('data-park="1"',PARK,'<span class="pkb">P</span>주차 가능'),chip('data-src="v"',SRC.has("v"),'<span class="st">★</span>내 맛집',"v"),chip('data-src="arim"',SRC.has("arim"),'아림픽',"arim"),
     ...["food","cafe"].map(k=>chip(`data-cat="${k}"`,CATS.has(k),`${EMO[Object.keys(SUBS[k])[0]]} ${MAIN[k]}`)),
     chip('data-srcmenu="1"',nSrc>0,`출처${nSrc?" "+nSrc:""} ▾`)];
   setHTML($("#chips"),h.join(""));
@@ -127,6 +127,7 @@ function chips(){
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!b.closest("#chips,#subchips,#fbody,#shrow"))return;
   const d=b.dataset;
   if(d.open){OPEN=!OPEN;exitCourse();if(OPEN)toast("영업시간을 확인한 곳 중에서 지금 여는 곳만 보여드려요.",3200)}
+  else if(d.park){PARK=!PARK;exitCourse();if(PARK)toast("가게나 건물 주차장을 쓸 수 있는 곳만 보여드려요. 근처 공영주차장만 있는 곳은 빠져요.",3600)}
   else if(d.cat){if(d.cat==="all")CATS.clear();else CATS.has(d.cat)?CATS.delete(d.cat):CATS.add(d.cat);Object.keys(SUBSEL).forEach(c=>{if(!CATS.has(c))delete SUBSEL[c]});exitCourse()}
   else if(d.sub){const [c,k]=d.sub.split(":");SUBSEL[c]=k;exitCourse()}
   else if(d.src){if(d.src==="all")SRC.clear();else SRC.has(d.src)?SRC.delete(d.src):SRC.add(d.src);if(d.src==="tube"&&!SRC.has("tube"))TUBE="";exitCourse()}
@@ -141,7 +142,7 @@ function afterFilter(){save();limit=40;if(sel!=null&&(!P[sel]||!match(P[sel])))b
 
 /* ===== 필터 창 ===== */
 function renderFilters(){const cnt=fn=>P.filter(p=>!COURSEMODE&&fn(p)).length;
-  let h=`<h3>종류</h3><div class="wr">${chip('data-cat="all"',!CATS.size,"전체")}${Object.keys(MAIN).map(k=>chip(`data-cat="${k}"`,CATS.has(k),`${MAIN[k]} <small>${cnt(p=>p.c===k&&baseOK(p))}</small>`)).join("")}`;
+  let h=`<h3>주차</h3><div class="wr">${chip('data-park="1"',PARK,`<span class="pkb">P</span>주차 가능 <small>${cnt(p=>p.pk==="y"&&catOK(p)&&baseOK(p))}</small>`)}</div><h3>종류</h3><div class="wr">${chip('data-cat="all"',!CATS.size,"전체")}${Object.keys(MAIN).map(k=>chip(`data-cat="${k}"`,CATS.has(k),`${MAIN[k]} <small>${cnt(p=>p.c===k&&baseOK(p))}</small>`)).join("")}`;
   [...CATS].forEach(c=>{const cur=SUBSEL[c]||"all";h+=`<span class="lab">${MAIN[c]} 안에서</span>`+chip(`data-sub="${c}:all"`,cur==="all","전체")+Object.keys(SUBS[c]).map(k=>[k,cnt(p=>p.c===c&&p.s===k&&baseOK(p))]).filter(([,n])=>n).map(([k,n])=>chip(`data-sub="${c}:${k}"`,cur===k,`${EMO[k]} ${SUBS[c][k]} <small>${n}</small>`)).join("")});
   h+=`</div><h3>어디서 모은 곳 <span style="font-weight:400">· 하나라도 해당하면 보여요</span></h3><div class="wr">${chip('data-src="all"',!SRC.size,"전체")}${SRC_L.filter(([k])=>k!=="mine"||Object.keys(VIS).length).map(([k,n,f])=>chip(`data-src="${k}"`,SRC.has(k),`${k==="v"?'<span class="st">★</span>':""}${n} <small>${cnt(p=>f(p)&&catOK(p))}</small>`)).join("")}</div>`;
   const tb=TUBERS.map(t=>[t,P.filter(p=>(p.by||"").includes(t)).length]).filter(([,n])=>n);
@@ -153,7 +154,7 @@ function openFilters(){blurQ();renderFilters();$("#fpanel").hidden=false}
 function closeFilters(){$("#fpanel").hidden=true}
 $("#filterBtn").onclick=openFilters;$("#fClose").onclick=closeFilters;$("#fApply").onclick=closeFilters;
 $("#fpanel").addEventListener("click",e=>{if(e.target.id==="fpanel")closeFilters()});
-$("#resetAll").onclick=()=>{OPEN=false;CATS.clear();SRC.clear();SUBSEL={};TUBE="";COURSEMODE=false;afterFilter()};
+$("#resetAll").onclick=()=>{OPEN=false;PARK=false;CATS.clear();SRC.clear();SUBSEL={};TUBE="";COURSEMODE=false;afterFilter()};
 
 /* ===== 검색 ===== */
 const blurQ=()=>{if(document.activeElement===$("#q"))$("#q").blur()};
@@ -318,7 +319,7 @@ function dEnd(){if(!drag)return;sheet.classList.remove("drag");const s=snaps(),v
 
 /* ===== 아이콘 ===== */
 const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICO={pin:sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),nav:sv('<path d="m3 11 18-8-8 18-2-8z"/>'),share:sv('<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'),cam:sv('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>'),
+const ICO={car:sv('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.2a3 3 0 0 1 0 6H9.5"/>'),pin:sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),nav:sv('<path d="m3 11 18-8-8 18-2-8z"/>'),share:sv('<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'),cam:sv('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>'),
   me:sv('<path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/>'),head:sv('<path d="M12 2 19 21 12 17 5 21z" fill="currentColor"/>'),check:sv('<path d="m5 12 5 5 9-10"/>'),
   phone:sv('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),heart:sv('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),heartF:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   menu:sv('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 3-3 6v4h3v8"/>'),clock:sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),won:sv('<path d="M4 6l3 12 5-12 5 12 3-12M3 11h18M3 14h18"/>'),cal:sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
@@ -351,7 +352,7 @@ const weight=p=>(VIS[p.id]?4:0)+(p.v?3:0)+(p.x.some(x=>/^star/.test(x))?2:0)+p.x
 function inView(){const L=P.filter(match);if(!mapReady||query||COURSEMODE)return L;const R=visRect();return L.filter(p=>{const pt=map.project([p.lo,p.la]);return pt.x>=R.l&&pt.x<=R.r&&pt.y>=R.t&&pt.y<=R.b})}
 function sortList(L){const o=origin();L.forEach(p=>p._d=km(o,p));if(sort==="score")return L.sort((a,b)=>weight(b)-weight(a)||a._d-b._d);return L.sort((a,b)=>a._d-b._d)}
 function item(p){const sub=[kindLabel(p),p.a,p.pr?"1인 "+p.pr:""].filter(Boolean).join(" · ");const I=introOf(p);const mn=(VIS[p.id]&&VIS[p.id].note)?"“"+VIS[p.id].note+"”":p.ds?p.ds:I.slice(1).join(" ")||(/년에 문 연/.test(I[0])?I[0]:"");
-  return `<div class="it" data-open="${p.i}">${emo(p)}<div class="tx"><div class="nm"><b>${esc(p.n)}</b>${openTag(p)}<span class="ds">${sort==="me"&&me?fmtKm(p._d):fmtD(p._d)}</span></div><div class="kd">${esc(sub)}</div>${mn?`<div class="mn">${esc(mn)}</div>`:""}${badges(p,3)}</div></div>`}
+  return `<div class="it" data-open="${p.i}">${emo(p)}<div class="tx"><div class="nm"><b>${esc(p.n)}</b>${openTag(p)}${p.pk==="y"?'<span class="ot pk">P</span>':""}<span class="ds">${sort==="me"&&me?fmtKm(p._d):fmtD(p._d)}</span></div><div class="kd">${esc(sub)}</div>${mn?`<div class="mn">${esc(mn)}</div>`:""}${badges(p,3)}</div></div>`}
 function topArea(L){const c={};L.slice(0,30).forEach(p=>{const a=p.a;if(a)c[a]=(c[a]||0)+1});let best="",n=0;for(const k in c)if(c[k]>n){n=c[k];best=k}return best}
 const SORTSEL=()=>`<select class="sel" id="sort" aria-label="정렬"><option value="near"${sort==="near"?" selected":""}>가까운 순</option><option value="me"${sort==="me"?" selected":""}>내 위치 순</option><option value="score"${sort==="score"?" selected":""}>추천 많은 순</option></select>`;
 function renderHeader(title,subt,right,left){setHTML($("#shrow"),`${left||""}<div class="tt">${title?`<h2>${title}</h2>`:""}${subt?`<p>${subt}</p>`:""}</div>${right||""}`)}
@@ -420,6 +421,7 @@ function renderDetail(){const p=P[sel];if(!p){backToList();return}const v=VIS[p.
     <div class="acts">${A.join("")}</div>
     <div class="rows">
       ${row("menu","인기 메뉴",p.pop)}${row("info","알아둘 점",p.tip)}${row("info","더 알아보기",p.fd||(p.d&&!p.bs&&p.d.length>=25?p.d:""))}${row("won","가격",p.p)}
+      ${p.pk||p.pkt?row("car","주차",`<b class="pkl ${p.pk||""}">${{y:"주차 가능",near:"가게 주차장 없음 · 근처 주차장",n:"주차 어려움"}[p.pk]||"주차 정보"}</b>${p.pkt?"<br>"+esc(p.pkt):""}`,1):""}
       ${p.tel?row("phone","전화",`<a href="tel:${esc(p.tel.replace(/[^0-9+]/g,""))}">${esc(p.tel)}</a>`,1):""}
       ${row("cal","개업",p.yr)}${row("quote","후기",p.r)}${row("tag","참고",p.t)}
       ${addr?`<div class="rw">${ICO.pin}<div class="rv"><span class="lb">주소</span>${addr}${p.geo==="rough"?'<br><span class="lb">지도 위치는 동네 기준이라 조금 다를 수 있어요</span>':""}</div><button type="button" class="cp" data-copy="${esc(p.addr)}">복사</button></div>`:""}
