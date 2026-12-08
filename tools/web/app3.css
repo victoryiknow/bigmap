@@ -251,3 +251,6 @@ html,body{touch-action:manipulation}
 .ot.pk{color:#fff;background:#2f6fde;font-weight:800;padding:1px 5px}
 .pkb{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:#2f6fde;color:#fff;font-size:11px;font-weight:800;margin-right:4px}
 .pkl{font-weight:700}.pkl.y{color:#2f6fde}.pkl.near{color:#b45309}.pkl.n{color:var(--muted)}
+.pkc{font-size:11px;font-weight:700;color:#1f7a43;background:color-mix(in srgb,#1f9a53 14%,var(--bg));padding:1px 6px;border-radius:5px;margin-left:4px}
+.pkv{display:block;margin-top:3px;font-size:13px}
+.pkq{display:block;margin-top:3px;font-size:12.5px;color:var(--muted)}

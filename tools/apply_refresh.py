@@ -24,7 +24,9 @@ for p in D:
     elif X: p['kx'] = X
     if M: p['m'] = ', '.join(x.replace('~', ' ') for x in M.split(';') if x)
     if PKI:
-        p['pk'], p['pkt'] = PKI[0], PKI[1]
+        # 후기로 확인한 주차 판정(pkc)은 유지하고 카카오 안내 문구만 갱신
+        if not p.get('pkc'): p['pk'] = PKI[0]
+        p['pkt'] = PKI[1]
         if not p['pk']: p.pop('pk')
         if not p['pkt']: p.pop('pkt')
     if (p.get('h'), p.get('m')) != before: changed += 1

@@ -421,7 +421,7 @@ function renderDetail(){const p=P[sel];if(!p){backToList();return}const v=VIS[p.
     <div class="acts">${A.join("")}</div>
     <div class="rows">
       ${row("menu","인기 메뉴",p.pop)}${row("info","알아둘 점",p.tip)}${row("info","더 알아보기",p.fd||(p.d&&!p.bs&&p.d.length>=25?p.d:""))}${row("won","가격",p.p)}
-      ${p.pk||p.pkt?row("car","주차",`<b class="pkl ${p.pk||""}">${{y:"주차 가능",near:"가게 주차장 없음 · 근처 주차장",n:"주차 어려움"}[p.pk]||"주차 정보"}</b>${p.pkt?"<br>"+esc(p.pkt):""}`,1):""}
+      ${p.pk||p.pkt||p.pkv?row("car","주차",`<b class="pkl ${p.pk||""}">${{y:"주차 가능",near:"가게 주차장 없음 · 근처 주차장",n:"주차 어려움"}[p.pk]||"주차 정보"}</b>${p.pkc?' <span class="pkc">후기로 확인</span>':""}${p.pkv?`<span class="pkv">${esc(p.pkv)}</span>`:""}${p.pkq?`<span class="pkq">“${esc(p.pkq)}”</span>`:""}${p.pkt?`<span class="pkv">카카오맵 안내: ${esc(p.pkt)}</span>`:""}`,1):""}
       ${p.tel?row("phone","전화",`<a href="tel:${esc(p.tel.replace(/[^0-9+]/g,""))}">${esc(p.tel)}</a>`,1):""}
       ${row("cal","개업",p.yr)}${row("quote","후기",p.r)}${row("tag","참고",p.t)}
       ${addr?`<div class="rw">${ICO.pin}<div class="rv"><span class="lb">주소</span>${addr}${p.geo==="rough"?'<br><span class="lb">지도 위치는 동네 기준이라 조금 다를 수 있어요</span>':""}</div><button type="button" class="cp" data-copy="${esc(p.addr)}">복사</button></div>`:""}
